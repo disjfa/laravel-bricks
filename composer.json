@@ -96,7 +96,7 @@
             "Illuminate\\Foundation\\ComposerScripts::postAutoloadDump",
             "@php artisan package:discover --ansi",
             "@php artisan vendor:publish --tag=livewire:assets --force --ansi",
-            "@php -r \"is_dir('public/flux') || mkdir('public/flux'); copy('vendor/livewire/flux/dist/flux.min.js', 'public/flux/flux.min.js');\""
+            "@php -r \"is_dir('public/flux') || mkdir('public/flux'); copy('vendor/livewire/flux/dist/flux-lite.min.js', 'public/flux/flux.min.js'); copy('vendor/livewire/flux/dist/flux-lite.min.js', 'public/flux/flux.js');\""
         ],
         "post-update-cmd": [
             "@php artisan vendor:publish --tag=laravel-assets --ansi --force",
