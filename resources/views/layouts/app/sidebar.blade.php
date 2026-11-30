@@ -41,7 +41,6 @@
             <x-desktop-user-menu class="hidden lg:block" :name="auth()->user()->name" />
         </flux:sidebar>
 
-        <!-- Mobile User Menu -->
         <flux:header class="border-b border-zinc-200 lg:hidden dark:border-zinc-700" data-site-menubar>
             <flux:sidebar.toggle class="lg:hidden" icon="bars-2" inset="left" />
 

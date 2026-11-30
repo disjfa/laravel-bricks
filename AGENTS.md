@@ -4,8 +4,9 @@
 # Bricks
 
 Bricks is a small CMS: pages and blogs built from bricks, a form builder, a menu builder, a media library, site
-settings (title, SEO, PWA, fonts, theme) and a read-only content API. It should run as is after `composer setup`,
-so keep it free of machine-specific setup and hardcoded infrastructure.
+settings (title, SEO, PWA, fonts, theme) and a read-only content API. It should run as is in Sail after
+`composer setup:sail` (`.env.example` holds the Sail settings), so keep it free of machine-specific setup and
+hardcoded infrastructure.
 
 ## Where things live
 
@@ -18,6 +19,10 @@ so keep it free of machine-specific setup and hardcoded infrastructure.
   `SiteFeature::All` and switched on the settings page.
 - Site settings are `spatie/laravel-settings` classes in `app/Settings`, with their defaults in `database/settings`.
 - The filters and sorts shared by the API and the admin lists are in `app/Queries`.
+- Things others may want to hook into fire an event in `app/Events`; listeners in `app/Listeners` are discovered
+  automatically. A new form submission fires `FormSubmissionReceived`, and a queued listener emails it.
+- Login (Fortify) needs a verified email address: `App\Actions\Fortify\AuthenticateVerifiedUser`, with the
+  verification link on a route that works without being logged in (`VerifyEmailController`).
 - Deploys go with Deployer (`deploy.php`, Laravel recipe). The server comes from the `DEPLOY_*` settings in `.env`, so
   never hardcode a host or path in `deploy.php`.
 
@@ -43,8 +48,12 @@ so keep it free of machine-specific setup and hardcoded infrastructure.
 
 ## Working agreements
 
-- Cache, queue and session drivers are an `.env` choice (Redis where available, the database by default). Write
-  code that works with any driver: use the default store, `Cache::lock()`, and no driver-specific features.
+- Cache, queue and session drivers are an `.env` choice (Redis where available, the database and the `deferred`
+  queue by default). Write code that works with any driver: use the default store, `Cache::lock()`, and no
+  driver-specific features. Slow or failing work (like mail) goes in a queued job or listener, not in the request.
+- Local development runs in Sail: run artisan, composer, npm and the tests with `vendor/bin/sail`, so compiled views
+  keep the container's paths. Not `composer setup` in Sail but `composer setup:sail` (no `boost:update`).
+- Comments explain why, an edge case or where related code lives. No comment that only repeats a name.
 - Never edit a migration that has already been committed: existing databases have run it and will not pick up the
   change. Add a new migration (or settings migration) instead.
 - After changing Flux or Blade components and not seeing it, run `php artisan view:clear`: Blaze folds some Flux

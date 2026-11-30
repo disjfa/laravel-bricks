@@ -39,7 +39,6 @@
         <flux:callout variant="danger" icon="exclamation-triangle" :heading="$errors->first('uploads.*') ?: $errors->first('uploads')" />
     @endif
 
-    {{-- Attached files --}}
     @if ($mediaItems->isEmpty())
         <flux:text class="py-6 text-center">{{ __('No files yet.') }}</flux:text>
     @else

@@ -2,9 +2,6 @@
 
 namespace App\Fields;
 
-/**
- * An on/off setting.
- */
 class Toggle extends Field
 {
     protected mixed $default = false;

@@ -58,8 +58,6 @@ abstract class TypeRegistry
     }
 
     /**
-     * The types that can be added right now.
-     *
      * @return array<string, TType>
      */
     public function available(): array

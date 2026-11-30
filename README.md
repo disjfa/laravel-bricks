@@ -1,148 +1,115 @@
 # Bricks
 
-A small CMS built with Laravel, Livewire and Flux. You build pages and blogs from bricks (headings, text, images,
-forms, buttons and more), with a live preview next to the editor.
+A small CMS built with Laravel, Livewire and Flux. Build pages and blogs from bricks, with a live preview next to the
+editor.
 
-- **Pages and blogs** built from bricks, with categories and tags for blogs
-- **Form builder**, with submissions in the admin and by email, and spam protection (Cloudflare Turnstile)
-- **Menu builder** for the header and footer menus
+- **Pages and blogs** from bricks, with categories and tags for blogs
+- **Form builder**: submissions in the admin and by email, spam protection (Cloudflare Turnstile)
+- **Menu builder** for the header and footer
 - **Media library** for images and files
-- **Revisions** of pages, blogs and forms: see every saved version and revert to it
+- **Revisions** of pages, blogs and forms, with a revert
 - **Site settings**: title, logo, SEO, installable app (PWA), fonts, theme colors and corners
 - **Content API**: read-only, with tokens and OpenAPI docs
-- **Modules**: blogs, forms and the site menu can be turned off on the settings page
-
-## Requirements
-
-- PHP 8.3 or newer (tested on 8.5)
-- Composer
-- Node.js 22 or newer with npm
-- A database: SQLite works out of the box, MySQL/MariaDB and PostgreSQL work too
+- **Modules**: blogs, forms and the site menu can be turned off
+- **Accounts**: users log in after verifying their email address; the admin needs the admin role
 
 ## Installation
 
-```shell
-git clone <repository-url> bricks
-cd bricks
-composer setup
-```
-
-`composer setup` installs the dependencies, creates `.env` with an app key, runs the migrations, links the storage
-folder and builds the assets. By default it uses SQLite (`database/database.sqlite`); for another database, create
-`.env` from `.env.example` with your database settings first.
-
-Then make your admin account:
-
-```shell
-php artisan app:make:admin
-```
-
-It asks for your name, email address and password. For a demo instead, seed the database with
-`php artisan db:seed`: that adds example pages, blogs, a form and menus, and an admin **admin@example.com** with the
-password **password** (change it right away).
-
-Start the app with `composer dev` (or point your web server at `public/`) and open http://localhost:8000.
-
-Sign in at `/login`; the admin is at `/admin`.
-
 ### With Sail (Docker)
 
-With [Laravel Sail](https://laravel.com/docs/sail) you only need Docker: PHP, Node, MariaDB, Redis and Mailpit run in
-containers.
+You only need Docker. PHP, Node, MariaDB, Redis and Mailpit run in containers.
 
 ```shell
-git clone <repository-url> bricks
-cd bricks
+git clone <repository-url> bricks && cd bricks
 docker run --rm -u "$(id -u):$(id -g)" -v "$(pwd):/var/www/html" -w /var/www/html \
     laravelsail/php84-composer:latest composer install --ignore-platform-reqs
 cp .env.example .env
-```
-
-In `.env`, uncomment the Sail settings under the database settings. Do this before the first start: MariaDB creates
-its database and user from them once. Then start the containers and install the app in them:
-
-```shell
 vendor/bin/sail up -d
 vendor/bin/sail composer setup:sail
 vendor/bin/sail artisan app:make:admin
 ```
 
-Open http://localhost. Run every command through Sail, like `vendor/bin/sail artisan test` and
-`vendor/bin/sail npm run dev`. The mail the app sends (form submissions, password resets) ends up in Mailpit at
-http://localhost:8025. Stop the containers with `vendor/bin/sail stop`. If a port is taken on your machine, set
-`APP_PORT` (80), `FORWARD_DB_PORT` (3306), `FORWARD_REDIS_PORT` (6379), `FORWARD_MAILPIT_PORT` (1025) or
-`FORWARD_MAILPIT_DASHBOARD_PORT` (8025) in `.env`.
+| What | Where |
+| --- | --- |
+| The website | http://localhost |
+| The admin | http://localhost/admin |
+| Sent mail (Mailpit) | http://localhost:8025 |
+
+- Run every command through Sail: `vendor/bin/sail artisan …`, `vendor/bin/sail npm run dev`.
+- A port taken? Set `APP_PORT`, `FORWARD_DB_PORT`, `FORWARD_REDIS_PORT`, `FORWARD_MAILPIT_PORT` or
+  `FORWARD_MAILPIT_DASHBOARD_PORT` in `.env`.
+
+### Without Docker
+
+Needs PHP 8.3+ (tested on 8.5), Composer and Node.js 22+. `.env.example` is set up for Sail: follow the comment at
+its database settings to use SQLite instead.
+
+```shell
+git clone <repository-url> bricks && cd bricks
+cp .env.example .env    # and switch to SQLite, see above
+composer setup
+php artisan app:make:admin
+composer dev            # open http://localhost:8000
+```
+
+For demo content, run `php artisan db:seed`: example pages, blogs, a form, menus and the admin
+**admin@example.com** / **password**.
 
 ## Configuration
 
-Everything is set in `.env`:
+Everything is in `.env`:
 
-| Setting | What it does |
+| Setting | Default | Notes |
+| --- | --- | --- |
+| `DB_*` | MariaDB in Sail | SQLite without Docker |
+| `CACHE_STORE` | `redis` | `database` without Redis |
+| `SESSION_DRIVER` | `database` | |
+| `QUEUE_CONNECTION` | `deferred` | Runs jobs after the response, no worker needed. With `database` or `redis`, run `php artisan queue:work` |
+| `MAIL_MAILER` | `smtp` to Mailpit | `log` without Docker; `brevo` with `BREVO_API_KEY` for [Brevo](https://www.brevo.com) |
+| `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | empty | Spam protection for forms; a honeypot without them |
+
+## Emails
+
+| Email | When |
 | --- | --- |
-| `DB_*` | The database |
-| `CACHE_STORE`, `QUEUE_CONNECTION`, `SESSION_DRIVER` | Defaults to the database and the sync queue; use Redis where you have it |
-| `MAIL_*` | Mail for form submissions, password resets and email verification. For [Brevo](https://www.brevo.com): `MAIL_MAILER=brevo` with `BREVO_API_KEY` |
-| `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | Spam protection for website forms (optional) |
+| Form submission | A visitor sends a form. Goes to the addresses on the form, or to the admins |
+| Verify email address | After registering, and when an unverified user tries to log in |
+| Reset password | From "Forgot password" |
 
-With a queue other than `sync`, run a worker (`php artisan queue:work`) to make image thumbnails and send the
-submission emails.
-
-Each form emails its submissions to the addresses on its Settings tab, or to the admins when it has none. To see those
-emails locally, run [Mailpit](https://mailpit.axllent.org) and set `MAIL_MAILER=smtp` and `MAIL_PORT=1025`; the
-mails show up at http://localhost:8025.
+To act on a form submission yourself, add a listener for `App\Events\FormSubmissionReceived` in `app/Listeners`.
+Laravel picks it up automatically.
 
 ## Deploying
 
-Bricks deploys with [Deployer](https://deployer.org), with zero downtime: every deploy is a new release folder that
-goes live with a symlink switch. The server needs PHP, Composer and git, and SSH access with your key. It clones the repository itself: set
-`DEPLOY_REPOSITORY` to the https URL of a public repository, or give the server a read-only deploy key for a private one. The assets are
-built on your machine and uploaded, so the server does not need Node.
+Zero-downtime deploys with [Deployer](https://deployer.org). The server needs PHP, Composer, git and SSH access. The
+assets are built on your machine, so the server needs no Node.
 
-1. Set the server in your `.env`:
+1. Set the server in your `.env`: `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_PATH`. Optional: `DEPLOY_BRANCH` (`main`),
+   `DEPLOY_REPOSITORY` (your git remote), `DEPLOY_PHP`.
+2. Run `vendor/bin/dep deploy`.
+3. After the first deploy, edit `shared/.env` on the server (`APP_ENV=production`, `APP_DEBUG=false`, `APP_URL`,
+   database, cache, mail: it starts with the Sail settings), run `php artisan key:generate --force` and deploy again.
+4. Point the web server at `current/public` and run `php artisan app:make:admin` in `current`.
 
-   ```ini
-   DEPLOY_HOST=example.com
-   DEPLOY_USER=deploy
-   DEPLOY_PATH=/var/www/bricks
-   ```
-
-   `DEPLOY_BRANCH` defaults to `main` and `DEPLOY_REPOSITORY` to your git remote. Use `DEPLOY_PHP` when the server
-   needs a specific PHP binary, like `/usr/bin/php8.5`.
-
-2. Deploy with `vendor/bin/dep deploy`.
-
-3. The first deploy creates `shared/.env` on the server from `.env.example`. Edit it right away for production
-   (`APP_ENV=production`, `APP_DEBUG=false`, `APP_URL`, the database and mail), generate a key with
-   `php artisan key:generate --force` on the server, and deploy again. Point the web server at `current/public`, and
-   make your admin with `php artisan app:make:admin` in the `current` folder on the server.
-
-Every deploy installs the Composer packages, uploads the assets, links the storage, caches the config, routes and
-views, runs the migrations, switches to the new release and reloads the queue workers. `.env`, `storage` and an
-SQLite database are kept between releases. Roll back with `vendor/bin/dep rollback`.
+Roll back with `vendor/bin/dep rollback`.
 
 ## Working on Bricks
 
 ```shell
-composer dev     # the app, the queue, the logs and Vite together
-composer test    # code style (Pint), static analysis (PHPStan) and the tests (Pest)
+composer dev     # the app, the queue, the logs and Vite
+composer test    # Pint, PHPStan and Pest
 composer lint    # fix the code style
 ```
 
-The tests run on MariaDB, in a `testing` database on the connection from `.env`. Sail creates that database; without
-Sail, create it on your own MariaDB or MySQL server.
+- The tests use a MariaDB `testing` database. Sail creates it; without Sail, create it yourself.
+- Mixing Sail with PHP on your machine? Run `vendor/bin/sail artisan view:clear` when you get `filemtime(): stat failed`.
 
-### With an AI coding agent
+### AI coding agents
 
-The project uses [Laravel Boost](https://laravel.com/docs/boost) to give AI agents the same rules:
+[Laravel Boost](https://laravel.com/docs/boost) gives every agent the same rules:
 
-- `.ai/guidelines/` holds the project guidelines: how Bricks is built and the choices behind it.
-- `.ai/rules/` holds rules for specific folders, with `.ai/rules/index.md` mapping folders to rules.
-- `boost.json` lists the agents, packages and skills Boost sets up.
+- `.ai/guidelines/`: how Bricks is built and why
+- `.ai/rules/`: rules per folder, mapped in `.ai/rules/index.md`
+- `AGENTS.md`: generated from those, committed
 
-`AGENTS.md` is generated from those files and committed, so every agent that opens the repository reads the rules.
-`composer setup` runs `php artisan boost:update`, which also writes the skills and the MCP server config for your
-machine; those are not committed. To set it up for an agent that is not in `boost.json` yet, run
-`php artisan boost:install`.
-
-To change a rule, edit the files in `.ai/`, run `php artisan boost:update` (and `php artisan boost:index-rules` after
-adding a rule file) and commit the updated `AGENTS.md` with it.
+To change a rule, edit `.ai/`, run `php artisan boost:update` and commit `AGENTS.md` with it.

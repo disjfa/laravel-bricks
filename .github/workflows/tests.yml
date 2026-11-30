@@ -35,6 +35,9 @@ jobs:
       DB_DATABASE: testing
       DB_USERNAME: root
       DB_PASSWORD: password
+      # .env.example is set up for Sail; CI has no Redis or Mailpit.
+      CACHE_STORE: array
+      MAIL_MAILER: array
 
     steps:
       - name: Checkout code

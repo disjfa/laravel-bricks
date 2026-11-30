@@ -1,5 +1,7 @@
 <?php
 
+use App\Events\FormSubmissionReceived;
+use App\Listeners\SendFormSubmissionNotification;
 use App\Models\Brick;
 use App\Models\Form;
 use App\Models\FormField;
@@ -7,8 +9,11 @@ use App\Models\Page;
 use App\Models\User;
 use App\Notifications\FormSubmitted;
 use Database\Seeders\RolesSeeder;
+use Illuminate\Events\CallQueuedListener;
 use Illuminate\Notifications\AnonymousNotifiable;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Queue;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 
@@ -90,9 +95,37 @@ it('limits the number of submissions per visitor', function () {
     expect($form->submissions()->count())->toBe(5);
 });
 
-/**
- * Show the form brick and take a few seconds to fill it in, like a visitor would.
- */
+describe('submission event', function () {
+    it('fires an event with the stored submission, so listeners can act on it', function () {
+        Event::fake([FormSubmissionReceived::class]);
+        $form = Form::factory()->contact()->create();
+
+        fillForm($form->id)
+            ->set('values.name', 'Jane Doe')
+            ->set('values.email', 'jane@example.com')
+            ->call('submit')
+            ->assertHasNoErrors();
+
+        $submission = $form->submissions()->sole();
+
+        Event::assertDispatchedTimes(FormSubmissionReceived::class, 1);
+        Event::assertDispatched(FormSubmissionReceived::class, fn (FormSubmissionReceived $event): bool => $event->submission->is($submission));
+    });
+
+    it('fires no event for spam, which is not stored', function () {
+        Event::fake([FormSubmissionReceived::class]);
+        $form = Form::factory()->contact()->create();
+
+        fillForm($form->id)
+            ->set('values.name', 'Jane Doe')
+            ->set('values.email', 'jane@example.com')
+            ->set('website', 'https://spam.example')
+            ->call('submit');
+
+        Event::assertNotDispatched(FormSubmissionReceived::class);
+    });
+});
+
 describe('submission email', function () {
     it('emails a submission to the addresses of the form, with the answers and a reply to the visitor', function () {
         Notification::fake();
@@ -141,9 +174,9 @@ describe('submission email', function () {
             ->toContain('**Message:** \\*\\*bold\\*\\*');
     });
 
-    it('keeps the submission when the mail server fails', function () {
-        Notification::shouldReceive('route')->andThrow(new RuntimeException('Mail server down'));
-        $form = Form::factory()->contact()->create(['notification_email' => 'info@example.com', 'success_message' => 'We will be in touch.']);
+    it('queues the email, so a mail server that is down does not fail the form for the visitor', function () {
+        Queue::fake();
+        $form = Form::factory()->contact()->create(['success_message' => 'We will be in touch.']);
 
         fillForm($form->id)
             ->set('values.name', 'Jane Doe')
@@ -152,9 +185,13 @@ describe('submission email', function () {
             ->assertSee('We will be in touch.');
 
         expect($form->submissions()->count())->toBe(1);
+        Queue::assertPushed(CallQueuedListener::class, fn (CallQueuedListener $job): bool => $job->class === SendFormSubmissionNotification::class);
     });
 });
 
+/**
+ * Show the form brick and take a few seconds to fill it in, like a visitor would.
+ */
 function fillForm(int $formId): Testable
 {
     $component = Livewire::test('site-form', ['formId' => $formId]);

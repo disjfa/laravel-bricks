@@ -27,9 +27,6 @@ class FontSettings extends Settings
         return $this->heading ?? $this->text;
     }
 
-    /**
-     * The CSS font-family of the text.
-     */
     public function textFamily(): string
     {
         return $this->text?->cssFamily() ?? SiteFont::SystemSans;
