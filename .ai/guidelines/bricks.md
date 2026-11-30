@@ -15,6 +15,7 @@ hardcoded infrastructure.
 - Modules that can be turned off (blogs, forms, site menu) are Pennant features in `app/Features`, listed in
   `SiteFeature::All` and switched on the settings page.
 - Site settings are `spatie/laravel-settings` classes in `app/Settings`, with their defaults in `database/settings`.
+  Give their properties no docblock: with one, the package ignores the native type and an enum is not cast.
 - The filters and sorts shared by the API and the admin lists are in `app/Queries`.
 - Things others may want to hook into fire an event in `app/Events`; listeners in `app/Listeners` are discovered
   automatically. A new form submission fires `FormSubmissionReceived`, and a queued listener emails it.
