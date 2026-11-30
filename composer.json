@@ -29,7 +29,9 @@
         "spatie/laravel-query-builder": "^7.3",
         "spatie/laravel-settings": "^3.10",
         "spatie/laravel-sluggable": "^6.0",
-        "spatie/laravel-tags": "^4.12"
+        "spatie/laravel-tags": "^4.12",
+        "symfony/brevo-mailer": "^8.1",
+        "symfony/http-client": "^8.2"
     },
     "require-dev": {
         "deployer/deployer": "^8.0",

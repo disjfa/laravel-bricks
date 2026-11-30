@@ -47,7 +47,8 @@ Sign in at `/login`; the admin is at `/admin`.
 
 ### With Sail (Docker)
 
-With [Laravel Sail](https://laravel.com/docs/sail) you only need Docker: PHP, Node, MariaDB and Redis run in containers.
+With [Laravel Sail](https://laravel.com/docs/sail) you only need Docker: PHP, Node, MariaDB, Redis and Mailpit run in
+containers.
 
 ```shell
 git clone <repository-url> bricks
@@ -67,8 +68,10 @@ vendor/bin/sail artisan app:make:admin
 ```
 
 Open http://localhost. Run every command through Sail, like `vendor/bin/sail artisan test` and
-`vendor/bin/sail npm run dev`. Stop the containers with `vendor/bin/sail stop`. If port 80, 3306 or 6379 is taken on
-your machine, set `APP_PORT`, `FORWARD_DB_PORT` or `FORWARD_REDIS_PORT` in `.env`.
+`vendor/bin/sail npm run dev`. The mail the app sends (form submissions, password resets) ends up in Mailpit at
+http://localhost:8025. Stop the containers with `vendor/bin/sail stop`. If a port is taken on your machine, set
+`APP_PORT` (80), `FORWARD_DB_PORT` (3306), `FORWARD_REDIS_PORT` (6379), `FORWARD_MAILPIT_PORT` (1025) or
+`FORWARD_MAILPIT_DASHBOARD_PORT` (8025) in `.env`.
 
 ## Configuration
 
@@ -78,7 +81,7 @@ Everything is set in `.env`:
 | --- | --- |
 | `DB_*` | The database |
 | `CACHE_STORE`, `QUEUE_CONNECTION`, `SESSION_DRIVER` | Defaults to the database and the sync queue; use Redis where you have it |
-| `MAIL_*` | Mail for form submissions, password resets and email verification |
+| `MAIL_*` | Mail for form submissions, password resets and email verification. For [Brevo](https://www.brevo.com): `MAIL_MAILER=brevo` with `BREVO_API_KEY` |
 | `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | Spam protection for website forms (optional) |
 
 With a queue other than `sync`, run a worker (`php artisan queue:work`) to make image thumbnails and send the
