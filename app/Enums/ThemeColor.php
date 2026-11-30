@@ -63,8 +63,6 @@ enum ThemeColor: string
     }
 
     /**
-     * The CSS custom properties the color is written to.
-     *
      * @return array<int, string>
      */
     public function cssVariables(): array

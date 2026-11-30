@@ -11,9 +11,6 @@ use Spatie\LaravelSettings\Settings;
  */
 class PwaSettings extends Settings
 {
-    /**
-     * The display modes of the web app manifest that can be chosen.
-     */
     public const array DisplayModes = ['standalone', 'minimal-ui', 'browser'];
 
     /**

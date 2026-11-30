@@ -13,32 +13,36 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 use Laravel\Pennant\Feature;
 use Laravel\Pennant\Middleware\EnsureFeaturesAreActive;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
+use Symfony\Component\Mailer\Bridge\Brevo\Transport\BrevoTransportFactory;
+use Symfony\Component\Mailer\Transport\Dsn;
+use Symfony\Component\Mailer\Transport\TransportInterface;
 
 class AppServiceProvider extends ServiceProvider
 {
-    /**
-     * Register any application services.
-     */
-    public function register(): void
-    {
-        //
-    }
-
-    /**
-     * Bootstrap any application services.
-     */
     public function boot(): void
     {
         $this->configureDefaults();
         $this->configureGates();
         $this->configureFeatures();
         $this->configureApi();
+        $this->configureMail();
+    }
+
+    /**
+     * Mail through the Brevo API: MAIL_MAILER=brevo with BREVO_API_KEY.
+     */
+    protected function configureMail(): void
+    {
+        Mail::extend('brevo', fn (): TransportInterface => (new BrevoTransportFactory)->create(
+            new Dsn('brevo+api', 'default', config()->string('services.brevo.key', '')),
+        ));
     }
 
     /**
@@ -64,9 +68,6 @@ class AppServiceProvider extends ServiceProvider
         EnsureFeaturesAreActive::whenInactive(fn () => abort(404));
     }
 
-    /**
-     * Configure default behaviors for production-ready applications.
-     */
     protected function configureDefaults(): void
     {
         Date::use(CarbonImmutable::class);

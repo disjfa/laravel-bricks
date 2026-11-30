@@ -99,7 +99,6 @@
                         </div>
                     </flux:modal>
 
-                    {{-- Inserter between bricks --}}
                     <div wire:sort:ignore class="flex h-6 items-center justify-center opacity-0 transition group-hover/brick:opacity-100 focus-within:opacity-100">
                         @include('bricks.editor.inserter', ['position' => $index + 1, 'compact' => true])
                     </div>

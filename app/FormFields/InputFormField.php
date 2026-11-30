@@ -9,9 +9,6 @@ use App\Fields\Text;
  */
 abstract class InputFormField extends BaseFormField
 {
-    /**
-     * The type attribute of the input element.
-     */
     abstract public function inputType(): string;
 
     protected function extraSettings(): array

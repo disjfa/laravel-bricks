@@ -5,6 +5,7 @@ use App\Models\Page;
 use App\Models\User;
 use App\Settings\FontSettings;
 use Database\Seeders\RolesSeeder;
+use Illuminate\Support\Facades\Cache;
 use Livewire\Livewire;
 
 beforeEach(function () {
@@ -55,6 +56,15 @@ it('uses the same fonts in the admin', function () {
         ->assertSee('<body class="min-h-screen" data-site-theme>', false)
         ->assertSee('family=inter:400,500,600,700|fraunces:400,500,600,700', false)
         ->assertSee('--site-font-heading: '.SiteFont::Fraunces->cssFamily().';', false);
+});
+
+it('reads a saved heading font back from the database as a font', function () {
+    updateSettings(FontSettings::class, ['heading' => SiteFont::Fraunces]);
+
+    app()->forgetInstance(FontSettings::class);
+    Cache::flush();
+
+    expect(app(FontSettings::class)->heading)->toBe(SiteFont::Fraunces);
 });
 
 describe('settings', function () {

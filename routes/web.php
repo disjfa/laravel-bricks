@@ -7,6 +7,7 @@ use App\Http\Controllers\BlogsController;
 use App\Http\Controllers\ImpersonationsController;
 use App\Http\Controllers\ManifestController;
 use App\Http\Controllers\PagesController;
+use App\Http\Controllers\VerifyEmailController;
 use App\Models\Blog;
 use App\Models\Form;
 use App\Models\Menu;
@@ -128,6 +129,10 @@ Route::prefix('admin')
             ->can('viewAny', Media::class)
             ->name('media.index');
     });
+
+Route::get('email/confirm/{user}/{hash}', VerifyEmailController::class)
+    ->middleware(['signed', 'throttle:6,1'])
+    ->name('verification.link');
 
 Route::delete('impersonation', [ImpersonationsController::class, 'destroy'])
     ->middleware('auth')

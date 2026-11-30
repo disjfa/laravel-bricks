@@ -1,6 +1,5 @@
 <x-admin.screen :title="__('Settings')" icon="cog-6-tooth" save="save">
     <form wire:submit="save" class="space-y-10">
-        {{-- Site --}}
         <section class="space-y-4">
             <div>
                 <flux:heading size="lg">{{ __('Site') }}</flux:heading>
@@ -37,7 +36,6 @@
             </flux:card>
         </section>
 
-        {{-- App --}}
         <section class="space-y-4">
             <div>
                 <flux:heading size="lg">{{ __('App') }}</flux:heading>
@@ -81,7 +79,6 @@
             </flux:card>
         </section>
 
-        {{-- Fonts --}}
         <section class="space-y-4">
             <div>
                 <flux:heading size="lg">{{ __('Fonts') }}</flux:heading>
@@ -105,7 +102,6 @@
             </flux:card>
         </section>
 
-        {{-- Theme --}}
         <section class="space-y-4">
             <div class="flex flex-wrap items-end justify-between gap-2">
                 <div>
@@ -172,7 +168,6 @@
             </div>
         </section>
 
-        {{-- Features --}}
         <section class="space-y-4">
             <div>
                 <flux:heading size="lg">{{ __('Features') }}</flux:heading>

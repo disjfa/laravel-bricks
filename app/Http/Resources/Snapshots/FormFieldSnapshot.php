@@ -7,8 +7,6 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * A form field in a revision snapshot.
- *
  * @mixin FormField
  */
 class FormFieldSnapshot extends JsonResource

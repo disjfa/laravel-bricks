@@ -6,15 +6,15 @@ use App\Enums\SiteFont;
 use Spatie\LaravelSettings\Settings;
 
 /**
- * The fonts of the website and the admin, loaded from Bunny Fonts. Without a choice the system font is used.
+ * The fonts of the website and the admin, loaded from Bunny Fonts. Without a choice the system font is used. A null
+ * heading uses the text font for headings too.
+ *
+ * No docblocks on the properties: spatie/laravel-settings then ignores their enum type and assigns the stored string.
  */
 class FontSettings extends Settings
 {
     public ?SiteFont $text;
 
-    /**
-     * Null to use the text font for headings too.
-     */
     public ?SiteFont $heading;
 
     public static function group(): string
@@ -27,9 +27,6 @@ class FontSettings extends Settings
         return $this->heading ?? $this->text;
     }
 
-    /**
-     * The CSS font-family of the text.
-     */
     public function textFamily(): string
     {
         return $this->text?->cssFamily() ?? SiteFont::SystemSans;

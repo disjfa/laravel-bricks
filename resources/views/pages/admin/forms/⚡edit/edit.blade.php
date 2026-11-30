@@ -46,7 +46,6 @@
                         </div>
                     </flux:card>
 
-                    {{-- Inserter between fields --}}
                     <div wire:sort:ignore class="flex h-6 items-center justify-center opacity-0 transition group-hover/field:opacity-100 focus-within:opacity-100">
                         @include('form-fields.inserter', ['position' => $index + 1, 'compact' => true])
                     </div>

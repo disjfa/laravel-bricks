@@ -41,6 +41,9 @@ test('email is stored in lowercase so the user can still log in', function () {
 
     expect($user->refresh()->email)->toEqual('test@example.com');
 
+    // A new email address has to be verified again before the user can log in.
+    $user->markEmailAsVerified();
+
     $this->post(route('logout'));
 
     $this->post(route('login.store'), [

@@ -73,3 +73,25 @@ test('already verified user visiting verification link is redirected without fir
     expect($user->fresh()->hasVerifiedEmail())->toBeTrue();
     Event::assertNotDispatched(Verified::class);
 });
+
+test('the verification link with a wrong hash does not verify the email address', function () {
+    $user = User::factory()->unverified()->create();
+
+    $verificationUrl = URL::temporarySignedRoute(
+        'verification.link',
+        now()->addMinutes(60),
+        ['user' => $user->id, 'hash' => sha1('wrong-email')],
+    );
+
+    $this->get($verificationUrl)->assertForbidden();
+
+    expect($user->fresh()->hasVerifiedEmail())->toBeFalse();
+});
+
+test('the verification link without a valid signature does not verify the email address', function () {
+    $user = User::factory()->unverified()->create();
+
+    $this->get(route('verification.link', ['user' => $user->id, 'hash' => sha1($user->email)]))->assertForbidden();
+
+    expect($user->fresh()->hasVerifiedEmail())->toBeFalse();
+});

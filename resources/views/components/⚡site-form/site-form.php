@@ -1,5 +1,6 @@
 <?php
 
+use App\Events\FormSubmissionReceived;
 use App\Features\Forms;
 use App\Models\Form;
 use App\Models\FormField;
@@ -109,8 +110,7 @@ new class extends Component
             'ip_address' => request()->ip(),
         ]);
 
-        // The submission is stored: a mail server that fails is reported, but does not fail the form for the visitor.
-        rescue(fn () => $form->sendSubmissionNotification($submission));
+        FormSubmissionReceived::dispatch($submission);
 
         $this->resetValues();
         $this->submitted = true;
