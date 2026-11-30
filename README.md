@@ -45,6 +45,31 @@ Start the app with `composer dev` (or point your web server at `public/`) and op
 
 Sign in at `/login`; the admin is at `/admin`.
 
+### With Sail (Docker)
+
+With [Laravel Sail](https://laravel.com/docs/sail) you only need Docker: PHP, Node, MariaDB and Redis run in containers.
+
+```shell
+git clone <repository-url> bricks
+cd bricks
+docker run --rm -u "$(id -u):$(id -g)" -v "$(pwd):/var/www/html" -w /var/www/html \
+    laravelsail/php84-composer:latest composer install --ignore-platform-reqs
+cp .env.example .env
+```
+
+In `.env`, uncomment the Sail settings under the database settings. Do this before the first start: MariaDB creates
+its database and user from them once. Then start the containers and install the app in them:
+
+```shell
+vendor/bin/sail up -d
+vendor/bin/sail composer setup:sail
+vendor/bin/sail artisan app:make:admin
+```
+
+Open http://localhost. Run every command through Sail, like `vendor/bin/sail artisan test` and
+`vendor/bin/sail npm run dev`. Stop the containers with `vendor/bin/sail stop`. If port 80, 3306 or 6379 is taken on
+your machine, set `APP_PORT`, `FORWARD_DB_PORT` or `FORWARD_REDIS_PORT` in `.env`.
+
 ## Configuration
 
 Everything is set in `.env`:
@@ -99,6 +124,9 @@ composer dev     # the app, the queue, the logs and Vite together
 composer test    # code style (Pint), static analysis (PHPStan) and the tests (Pest)
 composer lint    # fix the code style
 ```
+
+The tests run on MariaDB, in a `testing` database on the connection from `.env`. Sail creates that database; without
+Sail, create it on your own MariaDB or MySQL server.
 
 ### With an AI coding agent
 
