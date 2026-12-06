@@ -1,6 +1,10 @@
-@props(['media', 'showOwner' => false])
+@props(['media', 'showOwner' => false, 'workflows' => null])
 
-{{-- One media library file with copy URL and delete. The surrounding Livewire component handles deleteMedia(id). --}}
+{{--
+    One media library file with copy URL and delete. The surrounding Livewire component handles deleteMedia(id).
+    With workflows (a collection of App\Models\MediaWorkflow), images also get a menu to run one, handled by
+    runWorkflow(mediaId, workflowId) and startWorkflow(mediaId) of the component.
+--}}
 <flux:card {{ $attributes->class('flex flex-col overflow-hidden p-0!') }}>
     <a href="{{ $media->getUrl() }}" target="_blank" class="block aspect-4/3 bg-zinc-100 dark:bg-zinc-800">
         @if ($media->hasGeneratedConversion('thumb'))
@@ -47,6 +51,24 @@
             >
                 {{ __('Copy URL') }}
             </flux:button>
+
+            @if ($workflows !== null && in_array($media->mime_type, App\Actions\Media\ApplyMediaSteps::SupportedMimeTypes, true))
+                <flux:dropdown position="bottom" align="end">
+                    <flux:button size="sm" variant="ghost" icon="adjustments-horizontal" :aria-label="__('Image workflows')" data-test="workflow-menu" />
+
+                    <flux:menu>
+                        @foreach ($workflows as $workflow)
+                            <flux:menu.item icon="play" wire:click="runWorkflow({{ $media->id }}, {{ $workflow->id }})">{{ $workflow->name }}</flux:menu.item>
+                        @endforeach
+
+                        @if ($workflows->isNotEmpty())
+                            <flux:menu.separator />
+                        @endif
+
+                        <flux:menu.item icon="plus" wire:click="startWorkflow({{ $media->id }})">{{ __('New workflow from this image') }}</flux:menu.item>
+                    </flux:menu>
+                </flux:dropdown>
+            @endif
 
             <flux:button
                 size="sm"

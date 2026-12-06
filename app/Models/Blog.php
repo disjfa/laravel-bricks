@@ -20,6 +20,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Carbon;
 use Spatie\Image\Enums\Fit;
+use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 use Spatie\Sluggable\HasSlug;
@@ -51,7 +52,7 @@ use Spatie\Tags\Tag;
  * @property-read Collection<int, Tag> $tags
  */
 #[Fillable(['title', 'slug', 'excerpt', 'image_url', 'meta_title', 'meta_description', 'meta_image', 'noindex', 'status', 'published_at', 'published_until', 'seqnr'])]
-class Blog extends Model implements Brickable
+class Blog extends Model implements HasMedia, Brickable
 {
     use HasBricks;
 
@@ -122,7 +123,7 @@ class Blog extends Model implements Brickable
 
     public function publicPath(): string
     {
-        return '/blog/'.$this->slug;
+        return '/blog/' . $this->slug;
     }
 
     public function url(): string
@@ -135,7 +136,7 @@ class Blog extends Model implements Brickable
      */
     public function seoDescription(): ?string
     {
-        return collect([$this->meta_description, $this->excerpt, app(SeoSettings::class)->description()])->first(fn (?string $description) => filled($description));
+        return collect([$this->meta_description, $this->excerpt, app(SeoSettings::class)->description()])->first(fn(?string $description) => filled($description));
     }
 
     protected function fallbackSeoImage(): ?string
@@ -159,5 +160,13 @@ class Blog extends Model implements Brickable
             ->whereInstanceOf(Tag::class)
             ->sortBy('name', SORT_NATURAL | SORT_FLAG_CASE)
             ->values();
+    }
+
+    public function registerAllMediaConversions(?Media $media = null): void
+    {
+        $this->addMediaConversion('header')
+            ->width(1440)
+            ->quality(80)
+            ->withResponsiveImages();
     }
 }

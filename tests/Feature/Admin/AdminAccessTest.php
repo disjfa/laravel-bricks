@@ -5,6 +5,7 @@ use App\Features\Forms;
 use App\Features\SiteMenu;
 use App\Models\Blog;
 use App\Models\Form;
+use App\Models\MediaWorkflow;
 use App\Models\Menu;
 use App\Models\Page;
 use App\Models\User;
@@ -24,6 +25,8 @@ dataset('admin routes', [
     'page media' => fn () => route('admin.pages.media', Page::factory()->create()),
     'page revisions' => fn () => route('admin.pages.revisions', Page::factory()->create()),
     'media library' => fn () => route('admin.media.index'),
+    'image workflows' => fn () => route('admin.media-workflows.index'),
+    'image workflow editor' => fn () => route('admin.media-workflows.edit', MediaWorkflow::factory()->header()->create()),
     'blogs' => fn () => route('admin.blogs.index'),
     'blog editor' => fn () => route('admin.blogs.edit', Blog::factory()->create()),
     'blog settings' => fn () => route('admin.blogs.settings', Blog::factory()->create()),

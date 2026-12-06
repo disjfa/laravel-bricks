@@ -8,6 +8,7 @@ use App\Features\SiteMenu;
 use App\Menu\MenuLink;
 use App\Models\Blog;
 use App\Models\Form;
+use App\Models\MediaWorkflow;
 use App\Models\Menu as MenuModel;
 use App\Models\Page;
 use App\Models\User;
@@ -33,6 +34,7 @@ class MenuServiceProvider extends ServiceProvider
                     ->add(MenuLink::toRoute('admin.dashboard', __('Dashboard'))->icon('home')->exact())
                     ->addIf(Gate::allows('viewAny', Page::class), MenuLink::toRoute('admin.pages.index', __('Pages'))->icon('document-text'))
                     ->addIf(Gate::allows('viewAny', Media::class), MenuLink::toRoute('admin.media.index', __('Media'))->icon('photo'))
+                    ->addIf(Gate::allows('viewAny', MediaWorkflow::class), MenuLink::toRoute('admin.media-workflows.index', __('Image workflows'))->icon('adjustments-horizontal'))
                     ->setActiveFromRequest(),
                 __('Modules') => Menu::new()
                     ->addIf(Feature::active(Blogs::class) && Gate::allows('viewAny', Blog::class), MenuLink::toRoute('admin.blogs.index', __('Blogs'))->icon('newspaper'))

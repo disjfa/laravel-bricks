@@ -10,6 +10,7 @@ use App\Http\Controllers\PagesController;
 use App\Http\Controllers\VerifyEmailController;
 use App\Models\Blog;
 use App\Models\Form;
+use App\Models\MediaWorkflow;
 use App\Models\Menu;
 use App\Models\Page;
 use App\Models\User;
@@ -128,6 +129,14 @@ Route::prefix('admin')
         Route::livewire('media', 'pages::admin.media.index')
             ->can('viewAny', Media::class)
             ->name('media.index');
+
+        Route::livewire('media-workflows', 'pages::admin.media-workflows.index')
+            ->can('viewAny', MediaWorkflow::class)
+            ->name('media-workflows.index');
+
+        Route::livewire('media-workflows/{workflow}/edit', 'pages::admin.media-workflows.edit')
+            ->can('update', 'workflow')
+            ->name('media-workflows.edit');
     });
 
 Route::get('email/confirm/{user}/{hash}', VerifyEmailController::class)
