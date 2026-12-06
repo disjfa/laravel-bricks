@@ -7,6 +7,7 @@ use App\Models\MediaWorkflow;
 use Illuminate\Validation\ValidationException;
 use Spatie\Image\Enums\Fit;
 use Spatie\Image\Image;
+use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\MediaCollections\Filesystem;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 use Spatie\MediaLibrary\Support\TemporaryDirectory;
@@ -54,7 +55,7 @@ class ApplyMediaSteps
         $validated = [];
 
         foreach (array_values($steps) as $index => $step) {
-            $type = $this->registry->find((string) ($step['type'] ?? ''));
+            $type = $this->registry->find($step['type']);
 
             if ($type === null) {
                 $errors["steps.{$index}.type"] = [__('This step type does not exist.')];
@@ -62,14 +63,16 @@ class ApplyMediaSteps
                 continue;
             }
 
-            $validator = $type->validator($step['settings'] ?? []);
+            $validator = $type->validator($step['settings']);
 
             foreach ($validator->errors()->messages() as $setting => $messages) {
                 $errors["steps.{$index}.settings.{$setting}"] = $messages;
             }
 
             if ($validator->errors()->isEmpty()) {
-                $validated[] = ['type' => $type->key(), 'settings' => $validator->validated()];
+                /** @var array<string, mixed> $validatedSettings */
+                $validatedSettings = $validator->validated();
+                $validated[] = ['type' => $type->key(), 'settings' => $validatedSettings];
             }
         }
 
@@ -117,7 +120,10 @@ class ApplyMediaSteps
         return $this->inTemporaryDirectory(function (BaseTemporaryDirectory $directory) use ($source, $steps, $name, $workflow) {
             $result = $this->render($source, $steps, $directory);
 
-            return $source->model
+            /** @var HasMedia $model */
+            $model = $source->model;
+
+            return $model
                 ->addMedia($result)
                 ->usingName($name)
                 ->usingFileName(pathinfo($source->file_name, PATHINFO_FILENAME).'-edited.'.pathinfo($result, PATHINFO_EXTENSION))

@@ -79,6 +79,11 @@ class Blog extends Model implements Brickable, HasMedia
     {
         $this->addMediaConversion('thumb')
             ->fit(Fit::Crop, 400, 300);
+
+        $this->addMediaConversion('header')
+            ->withResponsiveImages()
+            ->width(1440)
+            ->quality(80);
     }
 
     public function getSlugOptions(): SlugOptions
@@ -160,13 +165,5 @@ class Blog extends Model implements Brickable, HasMedia
             ->whereInstanceOf(Tag::class)
             ->sortBy('name', SORT_NATURAL | SORT_FLAG_CASE)
             ->values();
-    }
-
-    public function registerAllMediaConversions(?Media $media = null): void
-    {
-        $this->addMediaConversion('header')
-            ->width(1440)
-            ->quality(80)
-            ->withResponsiveImages();
     }
 }

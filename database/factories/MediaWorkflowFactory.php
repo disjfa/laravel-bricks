@@ -16,8 +16,10 @@ class MediaWorkflowFactory extends Factory
      */
     public function definition(): array
     {
+        $name = fake()->words(2, true);
+
         return [
-            'name' => Str::ucfirst(fake()->words(2, true)),
+            'name' => Str::ucfirst(is_array($name) ? implode(' ', $name) : $name),
             'steps' => [],
         ];
     }

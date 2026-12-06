@@ -36,7 +36,10 @@ class BlurStep extends BaseMediaStep
 
     public function manipulations(array $settings): Manipulations
     {
-        return (new Manipulations)->blur((int) $settings['amount']);
+        $manipulations = new Manipulations;
+        $manipulations->blur((int) $settings['amount']);
+
+        return $manipulations;
     }
 
     public function summary(array $settings): string

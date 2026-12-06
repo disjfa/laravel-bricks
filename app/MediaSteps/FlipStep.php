@@ -45,11 +45,22 @@ class FlipStep extends BaseMediaStep
 
     public function manipulations(array $settings): Manipulations
     {
-        return (new Manipulations)->flip(FlipDirection::from($settings['direction']));
+        $manipulations = new Manipulations;
+        $manipulations->flip(FlipDirection::from($settings['direction']));
+
+        return $manipulations;
     }
 
     public function summary(array $settings): string
     {
-        return $this->settings()[0]->getOptions()[$settings['direction']] ?? '';
+        $labels = [
+            FlipDirection::Horizontal->value => __('Horizontal'),
+            FlipDirection::Vertical->value => __('Vertical'),
+            FlipDirection::Both->value => __('Both'),
+        ];
+
+        $direction = is_string($settings['direction'] ?? null) ? $settings['direction'] : '';
+
+        return $labels[$direction] ?? '';
     }
 }

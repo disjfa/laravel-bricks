@@ -30,7 +30,7 @@ class ImageBrick extends BaseBrick
     public function fields(): array
     {
         return [
-            Image::make('url')->label(__('Image'))->required(),
+            Image::make('url')->label(__('Image'))->required()->mediaId(),
             Text::make('alt')->label(__('Alt text'))->half(),
             Text::make('caption')->label(__('Caption'))->half(),
         ];

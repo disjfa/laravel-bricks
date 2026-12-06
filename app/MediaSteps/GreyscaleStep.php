@@ -28,6 +28,9 @@ class GreyscaleStep extends BaseMediaStep
 
     public function manipulations(array $settings): Manipulations
     {
-        return (new Manipulations)->greyscale();
+        $manipulations = new Manipulations;
+        $manipulations->greyscale();
+
+        return $manipulations;
     }
 }

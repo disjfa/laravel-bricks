@@ -40,7 +40,10 @@ class CropStep extends BaseMediaStep
 
     public function manipulations(array $settings): Manipulations
     {
-        return (new Manipulations)->fit(Fit::Crop, (int) $settings['width'], (int) $settings['height']);
+        $manipulations = new Manipulations;
+        $manipulations->fit(Fit::Crop, (int) $settings['width'], (int) $settings['height']);
+
+        return $manipulations;
     }
 
     public function summary(array $settings): string

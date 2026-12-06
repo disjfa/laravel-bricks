@@ -45,7 +45,10 @@ class RotateStep extends BaseMediaStep
 
     public function manipulations(array $settings): Manipulations
     {
-        return (new Manipulations)->orientation(Orientation::from((int) $settings['angle']));
+        $manipulations = new Manipulations;
+        $manipulations->orientation(Orientation::from((int) $settings['angle']));
+
+        return $manipulations;
     }
 
     public function summary(array $settings): string

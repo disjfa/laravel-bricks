@@ -36,7 +36,10 @@ class SharpenStep extends BaseMediaStep
 
     public function manipulations(array $settings): Manipulations
     {
-        return (new Manipulations)->sharpen((float) $settings['amount']);
+        $manipulations = new Manipulations;
+        $manipulations->sharpen((float) $settings['amount']);
+
+        return $manipulations;
     }
 
     public function summary(array $settings): string

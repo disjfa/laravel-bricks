@@ -48,8 +48,8 @@ new #[Layout('layouts::admin')] class extends Component
             ->map(fn (array $step) => ['key' => (string) Str::uuid(), ...$step])
             ->all();
 
-        if ($this->sourceMedia === null) {
-            $this->sourceMediaId = $this->images->first()?->id;
+        if ($this->sourceMedia() === null) {
+            $this->sourceMediaId = $this->images()->first()?->id;
         }
     }
 
@@ -120,7 +120,7 @@ new #[Layout('layouts::admin')] class extends Component
     {
         $this->authorize('update', $this->workflow);
 
-        $source = $this->sourceMedia;
+        $source = $this->sourceMedia();
 
         if ($source === null) {
             throw ValidationException::withMessages(['sourceMediaId' => __('Choose an image first.')]);
@@ -173,7 +173,7 @@ new #[Layout('layouts::admin')] class extends Component
     #[Computed]
     public function preview(): ?array
     {
-        $source = $this->sourceMedia;
+        $source = $this->sourceMedia();
 
         if ($source === null) {
             return null;
@@ -187,7 +187,7 @@ new #[Layout('layouts::admin')] class extends Component
             return ['error' => __('Some steps have settings that are not valid. Fix them to update the preview.')];
         }
 
-        $cacheKey = 'media-workflow-preview:'.md5(json_encode([$source->id, $source->updated_at, $steps]));
+        $cacheKey = 'media-workflow-preview:'.md5((string) json_encode([$source->id, $source->updated_at, $steps]));
 
         try {
             return Cache::remember($cacheKey, now()->addMinutes(10), fn () => $applyMediaSteps->preview($source, $steps));
@@ -223,7 +223,10 @@ new #[Layout('layouts::admin')] class extends Component
      */
     protected function stepsWithoutKeys(): array
     {
-        return array_map(fn (array $step) => Arr::except($step, 'key'), $this->steps);
+        /** @var array<int, array{type: string, settings: array<string, mixed>}> $steps */
+        $steps = array_map(fn (array $step) => Arr::except($step, 'key'), $this->steps);
+
+        return $steps;
     }
 
     protected function indexOf(string $key): int

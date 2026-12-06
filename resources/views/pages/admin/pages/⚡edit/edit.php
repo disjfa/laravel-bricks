@@ -6,10 +6,12 @@ use App\Models\Page;
 use Illuminate\View\View;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
+use Livewire\WithFileUploads;
 
 new #[Layout('layouts::admin')] class extends Component
 {
     use EditsBricks;
+    use WithFileUploads;
 
     public Page $page;
 

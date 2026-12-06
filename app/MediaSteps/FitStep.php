@@ -45,7 +45,10 @@ class FitStep extends BaseMediaStep
 
     public function manipulations(array $settings): Manipulations
     {
-        return (new Manipulations)->fit(Fit::Fill, (int) $settings['width'], (int) $settings['height'], false, $settings['background']);
+        $manipulations = new Manipulations;
+        $manipulations->fit(Fit::Fill, (int) $settings['width'], (int) $settings['height'], false, $settings['background']);
+
+        return $manipulations;
     }
 
     public function summary(array $settings): string

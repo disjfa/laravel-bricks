@@ -1,12 +1,12 @@
 <?php
 
-use App\Actions\Pwa\GenerateAppIcons;
 use App\Enums\ColorScheme;
 use App\Enums\SiteCorners;
 use App\Enums\SiteFont;
 use App\Enums\ThemeColor;
 use App\Features\SiteFeature;
 use App\Livewire\Concerns\EditsSeo;
+use App\Models\PwaIcon;
 use App\Settings\FontSettings;
 use App\Settings\PwaSettings;
 use App\Settings\SeoSettings;
@@ -22,6 +22,7 @@ use Livewire\Attributes\Title;
 use Livewire\Component;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Livewire\WithFileUploads;
+use Spatie\MediaLibrary\Conversions\FileManipulator;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
 new #[Layout('layouts::admin'), Title('Settings')] class extends Component
@@ -136,7 +137,7 @@ new #[Layout('layouts::admin'), Title('Settings')] class extends Component
         $site->save();
     }
 
-    public function updatedAppIcon(GenerateAppIcons $generateAppIcons): void
+    public function updatedAppIcon(): void
     {
         $this->authorize('manageSettings');
 
@@ -147,10 +148,18 @@ new #[Layout('layouts::admin'), Title('Settings')] class extends Component
             'appIcon.dimensions' => __('The app icon must be at least 512 × 512 pixels.'),
         ]);
 
-        $directory = $generateAppIcons->handle($this->appIcon->getRealPath(), $this->iconBackgroundColor());
+        $icon = $this->pwaIconModel() ?? PwaIcon::query()->create(['background_color' => $this->iconBackgroundColor()]);
+        $icon->background_color = $this->iconBackgroundColor();
+        $icon->save();
 
-        $this->deleteAppIcons();
-        $this->saveAppIconDirectory($directory);
+        $icon->addMedia($this->appIcon->getRealPath())
+            ->usingFileName($this->appIcon->getClientOriginalName())
+            ->toMediaCollection('icon');
+
+        $pwa = app(PwaSettings::class);
+        $pwa->icon_media_id = $icon->id;
+        $pwa->icon_directory = null;
+        $pwa->save();
 
         $this->reset('appIcon');
 
@@ -162,21 +171,24 @@ new #[Layout('layouts::admin'), Title('Settings')] class extends Component
         $this->authorize('manageSettings');
 
         $this->deleteAppIcons();
-        $this->saveAppIconDirectory(null);
+
+        $pwa = app(PwaSettings::class);
+        $pwa->icon_media_id = null;
+        $pwa->icon_directory = null;
+        $pwa->save();
     }
 
     protected function deleteAppIcons(): void
     {
-        if (filled($directory = app(PwaSettings::class)->icon_directory)) {
-            Storage::disk('public')->deleteDirectory($directory);
-        }
-    }
-
-    protected function saveAppIconDirectory(?string $directory): void
-    {
         $pwa = app(PwaSettings::class);
-        $pwa->icon_directory = $directory;
-        $pwa->save();
+
+        if (filled($pwa->icon_media_id)) {
+            PwaIcon::query()->find($pwa->icon_media_id)?->delete();
+        }
+
+        if (filled($pwa->icon_directory)) {
+            Storage::disk('public')->deleteDirectory($pwa->icon_directory);
+        }
     }
 
     /**
@@ -187,22 +199,28 @@ new #[Layout('layouts::admin'), Title('Settings')] class extends Component
         return app(ThemeSettings::class)->color(ThemeColor::Background, ColorScheme::Light);
     }
 
+    protected function pwaIconModel(): ?PwaIcon
+    {
+        return app(PwaSettings::class)->iconModel();
+    }
+
     /**
      * Generate the icons again from the original upload, after the background color changed.
      */
     protected function regenerateAppIcons(): void
     {
-        $directory = app(PwaSettings::class)->icon_directory;
-        $sourcePath = filled($directory) ? GenerateAppIcons::sourcePath($directory) : null;
+        $icon = $this->pwaIconModel();
+        $media = $icon?->getFirstMedia('icon');
 
-        if ($sourcePath === null) {
+        if ($icon === null || $media === null) {
             return;
         }
 
-        $newDirectory = app(GenerateAppIcons::class)->handle(Storage::disk('public')->path($sourcePath), $this->iconBackgroundColor());
-
-        $this->deleteAppIcons();
-        $this->saveAppIconDirectory($newDirectory);
+        $icon->update(['background_color' => $this->iconBackgroundColor()]);
+        $media->update(['generated_conversions' => []]);
+        $media->refresh();
+        $icon->refresh();
+        app(FileManipulator::class)->createDerivedFiles($icon->fresh()->getFirstMedia('icon'));
     }
 
     /**

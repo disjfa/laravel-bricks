@@ -28,6 +28,9 @@ class SepiaStep extends BaseMediaStep
 
     public function manipulations(array $settings): Manipulations
     {
-        return (new Manipulations)->sepia();
+        $manipulations = new Manipulations;
+        $manipulations->sepia();
+
+        return $manipulations;
     }
 }

@@ -2,6 +2,7 @@
 
 namespace App\Settings;
 
+use App\Models\PwaIcon;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Spatie\LaravelSettings\Settings;
@@ -13,9 +14,8 @@ class PwaSettings extends Settings
 {
     public const array DisplayModes = ['standalone', 'minimal-ui', 'browser'];
 
-    /**
-     * The directory on the public disk with the generated app icons, see GenerateAppIcons.
-     */
+    public ?int $icon_media_id;
+
     public ?string $icon_directory;
 
     public ?string $short_name;
@@ -27,11 +27,26 @@ class PwaSettings extends Settings
         return 'pwa';
     }
 
+    public function iconModel(): ?PwaIcon
+    {
+        return filled($this->icon_media_id) ? PwaIcon::query()->find($this->icon_media_id) : null;
+    }
+
     /**
      * The URL of a generated app icon, like "icon-192.png", or null when no icon is uploaded.
      */
     public function iconUrl(string $fileName): ?string
     {
+        $icon = $this->iconModel()?->getFirstMedia('icon');
+
+        if ($icon) {
+            $conversion = pathinfo($fileName, PATHINFO_FILENAME);
+
+            if ($icon->hasGeneratedConversion($conversion)) {
+                return $icon->getUrl($conversion);
+            }
+        }
+
         return filled($this->icon_directory) ? Storage::disk('public')->url("{$this->icon_directory}/{$fileName}") : null;
     }
 

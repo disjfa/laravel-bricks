@@ -53,9 +53,12 @@ class FormatStep extends BaseMediaStep
 
     public function manipulations(array $settings): Manipulations
     {
-        return (new Manipulations)
+        $manipulations = new Manipulations;
+        $manipulations
             ->format($settings['format'])
             ->quality((int) $settings['quality']);
+
+        return $manipulations;
     }
 
     public function summary(array $settings): string
