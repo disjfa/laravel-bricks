@@ -12,6 +12,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Computed;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 
 /**
  * The brick editor of a page or blog. Render it with the partials.admin.brick-editor view.
@@ -25,6 +26,10 @@ trait EditsBricks
      * @var array<int, array{key: string, id: int|null, type: string, data: array<string, mixed>, settings: array<string, mixed>}>
      */
     public array $bricks = [];
+
+    public ?TemporaryUploadedFile $brickImageUpload = null;
+
+    public string $brickImageUploadPath = '';
 
     /**
      * The page or blog being edited.
@@ -117,6 +122,42 @@ trait EditsBricks
         array_splice($this->bricks, $position, 0, $brick);
 
         $this->resetValidation();
+        $this->dispatchBricksUpdated();
+    }
+
+    public function attachBrickImage(?string $path = null): void
+    {
+        if ($path !== null) {
+            $this->brickImageUploadPath = $path;
+        }
+
+        $brickable = $this->brickable();
+
+        $this->authorize('update', $brickable);
+
+        $this->validate([
+            'brickImageUploadPath' => ['required', 'string', 'regex:/^bricks\.\d+\.data\.[a-z0-9_]+$/'],
+            'brickImageUpload' => [
+                'required',
+                'image',
+                'max:10240',
+                'mimes:jpg,jpeg,png,gif,webp,avif',
+            ],
+        ], [
+            'brickImageUpload.image' => __('The file must be an image.'),
+            'brickImageUpload.mimes' => __('This file type is not allowed.'),
+            'brickImageUpload.max' => __('Images may not be larger than 10 MB.'),
+        ]);
+
+        $media = $brickable
+            ->addMedia($this->brickImageUpload)
+            ->usingName(pathinfo($this->brickImageUpload->getClientOriginalName(), PATHINFO_FILENAME))
+            ->toMediaCollection(Brickable::MediaCollection);
+
+        data_set($this->bricks, Str::after($this->brickImageUploadPath, 'bricks.'), $media->id);
+
+        $this->reset('brickImageUpload', 'brickImageUploadPath');
+        unset($this->imageMedia);
         $this->dispatchBricksUpdated();
     }
 

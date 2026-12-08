@@ -1,7 +1,7 @@
 <?php
 
-use App\Actions\Pwa\GenerateAppIcons;
 use App\Models\Page;
+use App\Models\PwaIcon;
 use App\Models\User;
 use App\Settings\PwaSettings;
 use App\Settings\SiteSettings;
@@ -53,22 +53,20 @@ describe('app icon', function () {
             ->set('appIcon', UploadedFile::fake()->image('icon.png', 600, 600))
             ->assertHasNoErrors();
 
-        $directory = app(PwaSettings::class)->icon_directory;
-        $files = collect([
-            ...array_map(fn (int $size) => "icon-{$size}.png", GenerateAppIcons::IconSizes),
-            ...array_map(fn (int $size) => "maskable-{$size}.png", GenerateAppIcons::MaskableSizes),
-            ...array_map(fn (int $size) => "apple-touch-icon-{$size}.png", GenerateAppIcons::AppleSizes),
-            ...array_map(fn (int $size) => "favicon-{$size}.png", GenerateAppIcons::FaviconSizes),
-        ]);
+        $icon = PwaIcon::query()->sole();
+        $media = $icon->getFirstMedia('icon');
 
-        $files->each(fn (string $file) => Storage::disk('public')->assertExists("{$directory}/{$file}"));
+        expect($media)->not->toBeNull();
+        foreach (['icon-512', 'icon-192', 'maskable-192', 'apple-touch-icon-180', 'favicon-32'] as $conversion) {
+            expect($media->hasGeneratedConversion($conversion))->toBeTrue();
+        }
 
-        expect(array_slice(getimagesize(Storage::disk('public')->path("{$directory}/icon-512.png")), 0, 2))->toBe([512, 512])
-            ->and(array_slice(getimagesize(Storage::disk('public')->path("{$directory}/apple-touch-icon-180.png")), 0, 2))->toBe([180, 180]);
+        expect(array_slice(getimagesize($media->getPath('icon-512')), 0, 2))->toBe([512, 512])
+            ->and(array_slice(getimagesize($media->getPath('apple-touch-icon-180')), 0, 2))->toBe([180, 180]);
 
         $manifest = $this->get(route('manifest'))->json();
 
-        expect($manifest['icons'])->toHaveCount(count(GenerateAppIcons::IconSizes) + count(GenerateAppIcons::MaskableSizes))
+        expect($manifest['icons'])->toHaveCount(count([48, 72, 96, 128, 144, 152, 192, 256, 384, 512]) + count([192, 512]))
             ->and(collect($manifest['icons'])->firstWhere('purpose', 'maskable'))
             ->toMatchArray(['src' => app(PwaSettings::class)->iconUrl('maskable-192.png'), 'sizes' => '192x192', 'type' => 'image/png']);
 
@@ -84,7 +82,7 @@ describe('app icon', function () {
             ->set('appIcon', $file)
             ->assertHasErrors(['appIcon']);
 
-        expect(app(PwaSettings::class)->icon_directory)->toBeNull();
+        expect(app(PwaSettings::class)->icon_media_id)->toBeNull();
     })->with([
         'too small' => fn () => UploadedFile::fake()->image('small.png', 256, 256),
         'svg' => fn () => UploadedFile::fake()->create('icon.svg', 10, 'image/svg+xml'),
@@ -93,28 +91,34 @@ describe('app icon', function () {
     it('replaces and removes the icons', function () {
         $component = Livewire::test('pages::admin.settings')
             ->set('appIcon', UploadedFile::fake()->image('first.png', 512, 512));
-        $firstDirectory = app(PwaSettings::class)->icon_directory;
+        $firstId = app(PwaSettings::class)->icon_media_id;
+        $firstMediaId = PwaIcon::query()->find($firstId)->getFirstMedia('icon')->id;
 
         $component->set('appIcon', UploadedFile::fake()->image('second.png', 512, 512));
-        Storage::disk('public')->assertMissing($firstDirectory);
 
-        $secondDirectory = app(PwaSettings::class)->icon_directory;
+        expect(PwaIcon::query()->count())->toBe(1);
+        expect(app(PwaSettings::class)->icon_media_id)->toBe($firstId);
+        expect(PwaIcon::query()->find($firstId)->getFirstMedia('icon')->id)->not->toBe($firstMediaId);
+
         $component->call('removeAppIcon');
 
-        Storage::disk('public')->assertMissing($secondDirectory);
+        expect(PwaIcon::query()->find($firstId))->toBeNull();
         expect(app(PwaSettings::class)->iconUrl('icon-192.png'))->toBeNull();
+        expect(app(PwaSettings::class)->icon_media_id)->toBeNull();
     });
 
     it('creates the icons again when the background color changes', function () {
         $component = Livewire::test('pages::admin.settings')
             ->set('appIcon', UploadedFile::fake()->image('icon.png', 512, 512));
-        $directory = app(PwaSettings::class)->icon_directory;
+        $icon = PwaIcon::query()->sole();
+        $oldMedia = $icon->getFirstMedia('icon');
 
         $component->set('theme.light.background', '#000000')->call('save')->assertHasNoErrors();
 
-        expect(app(PwaSettings::class)->icon_directory)->not->toBe($directory);
-        Storage::disk('public')->assertMissing($directory);
-        Storage::disk('public')->assertExists(app(PwaSettings::class)->icon_directory.'/maskable-512.png');
+        $icon->refresh();
+        $media = $icon->fresh()->getFirstMedia('icon');
+        expect($icon->background_color)->toBe('#000000');
+        expect($media->hasGeneratedConversion('maskable-512'))->toBeTrue();
     });
 
     it('saves the short name and display mode', function () {

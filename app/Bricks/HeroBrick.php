@@ -34,7 +34,8 @@ class HeroBrick extends BaseBrick
         return [
             Text::make('title')->label(__('Title'))->required(),
             Textarea::make('subtitle')->label(__('Subtitle'))->rows(2)->maxLength(1000),
-            Image::make('image_url')->label(__('Background image')),
+            Image::make('image_url')->label(__('Background image'))->mediaId(),
+            $this->imageConversionField(),
             Text::make('button_label')->label(__('Button label'))->half()->rules(['required_with:button_url']),
             Link::make('button_url')->label(__('Button link'))->half()->rules(['required_with:button_label']),
         ];

@@ -1,4 +1,5 @@
-@php($hasImage = filled($data['image_url'] ?? null))
+@php($imageUrl = App\Support\MediaResolver::url($data['image_url'] ?? null, $data['image_conversion'] ?? 'header'))
+@php($hasImage = filled($imageUrl))
 @php($isFullWidth = ($width ?? null) === App\Enums\BrickWidth::Full)
 
 <section @class([
@@ -9,7 +10,7 @@
     'bg-zinc-900 text-white' => $hasImage,
 ])>
     @if ($hasImage)
-        <img src="{{ $data['image_url'] }}" alt="" class="absolute inset-0 h-full w-full object-cover">
+        <img src="{{ $imageUrl }}" alt="" class="absolute inset-0 h-full w-full object-cover">
         <div class="absolute inset-0 bg-black/50"></div>
     @endif
 

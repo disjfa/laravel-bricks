@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Actions\Pwa\GenerateAppIcons;
 use App\Enums\ColorScheme;
 use App\Enums\ThemeColor;
 use App\Settings\PwaSettings;
@@ -50,19 +49,24 @@ class ManifestController extends Controller
             ];
         }
 
+        $sizes = [
+            'icon' => [48, 72, 96, 128, 144, 152, 192, 256, 384, 512],
+            'maskable' => [192, 512],
+        ];
+
         return [
             ...array_map(fn (int $size) => [
                 'src' => $pwa->iconUrl("icon-{$size}.png"),
                 'sizes' => "{$size}x{$size}",
                 'type' => 'image/png',
                 'purpose' => 'any',
-            ], GenerateAppIcons::IconSizes),
+            ], $sizes['icon']),
             ...array_map(fn (int $size) => [
                 'src' => $pwa->iconUrl("maskable-{$size}.png"),
                 'sizes' => "{$size}x{$size}",
                 'type' => 'image/png',
                 'purpose' => 'maskable',
-            ], GenerateAppIcons::MaskableSizes),
+            ], $sizes['maskable']),
         ];
     }
 }

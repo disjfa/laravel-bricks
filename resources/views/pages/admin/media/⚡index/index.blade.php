@@ -27,7 +27,7 @@
     @else
         <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             @foreach ($this->mediaItems as $media)
-                <x-admin.media-card :media="$media" :show-owner="true" wire:key="media-{{ $media->id }}" />
+                <x-admin.media-card :media="$media" :show-owner="true" :workflows="$this->workflows" wire:key="media-{{ $media->id }}" />
             @endforeach
         </div>
 

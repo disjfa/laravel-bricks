@@ -1,6 +1,10 @@
-@props(['media', 'showOwner' => false])
+@props(['media', 'showOwner' => false, 'workflows' => null])
 
-{{-- One media library file with copy URL and delete. The surrounding Livewire component handles deleteMedia(id). --}}
+{{--
+    One media library file with copy URL and delete. The surrounding Livewire component handles deleteMedia(id).
+    With workflows (a collection of App\Models\MediaWorkflow), images also get a menu to run one, handled by
+    runWorkflow(mediaId, workflowId) and startWorkflow(mediaId) of the component.
+--}}
 <flux:card {{ $attributes->class('flex flex-col overflow-hidden p-0!') }}>
     <a href="{{ $media->getUrl() }}" target="_blank" class="block aspect-4/3 bg-zinc-100 dark:bg-zinc-800">
         @if ($media->hasGeneratedConversion('thumb'))
@@ -38,15 +42,63 @@
         </div>
 
         <div class="mt-auto flex items-center gap-1">
-            <flux:button
-                size="sm"
-                icon="clipboard-document"
-                class="flex-1"
-                x-data
-                x-on:click="navigator.clipboard.writeText({{ Js::from($media->getUrl()) }}); $flux.toast({{ Js::from(__('URL copied.')) }})"
-            >
-                {{ __('Copy URL') }}
-            </flux:button>
+            <flux:button.group class="flex-1">
+                <flux:button
+                    size="sm"
+                    icon="clipboard-document"
+                    class="flex-1"
+                    x-data
+                    x-on:click="navigator.clipboard.writeText({{ Js::from($media->getUrl()) }}); $flux.toast({{ Js::from(__('URL copied.')) }})"
+                >
+                    {{ __('Copy URL') }}
+                </flux:button>
+
+                <flux:dropdown position="bottom" align="end">
+                    <flux:button size="sm" icon="chevron-down" :aria-label="__('More URLs')" />
+
+                    <flux:menu>
+                        <flux:menu.item
+                            icon="clipboard-document"
+                            x-data
+                            x-on:click="navigator.clipboard.writeText({{ Js::from($media->getUrl()) }}); $flux.toast({{ Js::from(__('URL copied.')) }})"
+                        >
+                            {{ __('Original') }}
+                        </flux:menu.item>
+
+                        @foreach ($media->getMediaConversionNames() as $conversion)
+                            @if ($media->hasGeneratedConversion($conversion))
+                                <flux:menu.item
+                                    wire:key="media-url-{{ $media->id }}-{{ $conversion }}"
+                                    data-test="media-url-conversion-{{ $media->id }}-{{ $conversion }}"
+                                    icon="clipboard-document"
+                                    x-data
+                                    x-on:click="navigator.clipboard.writeText({{ Js::from($media->getUrl($conversion)) }}); $flux.toast({{ Js::from(__('URL copied.')) }})"
+                                >
+                                    {{ $conversion }}
+                                </flux:menu.item>
+                            @endif
+                        @endforeach
+                    </flux:menu>
+                </flux:dropdown>
+            </flux:button.group>
+
+            @if ($workflows !== null && in_array($media->mime_type, App\Actions\Media\ApplyMediaSteps::SupportedMimeTypes, true))
+                <flux:dropdown position="bottom" align="end">
+                    <flux:button size="sm" variant="ghost" icon="adjustments-horizontal" :aria-label="__('Image workflows')" data-test="workflow-menu" />
+
+                    <flux:menu>
+                        @foreach ($workflows as $workflow)
+                            <flux:menu.item icon="play" wire:click="runWorkflow({{ $media->id }}, {{ $workflow->id }})">{{ $workflow->name }}</flux:menu.item>
+                        @endforeach
+
+                        @if ($workflows->isNotEmpty())
+                            <flux:menu.separator />
+                        @endif
+
+                        <flux:menu.item icon="plus" wire:click="startWorkflow({{ $media->id }})">{{ __('New workflow from this image') }}</flux:menu.item>
+                    </flux:menu>
+                </flux:dropdown>
+            @endif
 
             <flux:button
                 size="sm"
