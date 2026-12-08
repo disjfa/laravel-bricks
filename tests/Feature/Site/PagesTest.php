@@ -5,6 +5,8 @@ use App\Models\Page;
 use App\Models\User;
 use App\Settings\ThemeSettings;
 use Database\Seeders\RolesSeeder;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 
 it('renders a published page and its bricks by slug', function () {
     $page = Page::factory()->published()->create(['slug' => 'about', 'title' => 'About us']);
@@ -77,6 +79,36 @@ it('renders the hero background image', function () {
         ->assertOk()
         ->assertSee('Big hero')
         ->assertSee('src="https://example.com/hero.jpg"', false);
+});
+
+it('renders selected and default conversions for hero images', function () {
+    Storage::fake('public');
+
+    $page = Page::factory()->published()->create(['slug' => 'hero-conversions']);
+    $selectedMedia = $page->addMedia(UploadedFile::fake()->image('selected.jpg'))->toMediaCollection(Page::MediaCollection);
+    $legacyMedia = $page->addMedia(UploadedFile::fake()->image('legacy.jpg'))->toMediaCollection(Page::MediaCollection);
+    $fullMedia = $page->addMedia(UploadedFile::fake()->image('full.jpg'))->toMediaCollection(Page::MediaCollection);
+    Brick::factory()->for($page, 'brickable')->create([
+        'type' => 'hero',
+        'data' => ['title' => 'Selected hero', 'image_url' => $selectedMedia->id, 'image_conversion' => 'square'],
+        'position' => 0,
+    ]);
+    Brick::factory()->for($page, 'brickable')->create([
+        'type' => 'hero',
+        'data' => ['title' => 'Legacy hero', 'image_url' => $legacyMedia->id],
+        'position' => 1,
+    ]);
+    Brick::factory()->for($page, 'brickable')->create([
+        'type' => 'hero',
+        'data' => ['title' => 'Full hero', 'image_url' => $fullMedia->id, 'image_conversion' => 'full'],
+        'position' => 2,
+    ]);
+
+    $this->get('/hero-conversions')
+        ->assertOk()
+        ->assertSee('src="'.$selectedMedia->getUrl('square').'"', false)
+        ->assertSee('src="'.$legacyMedia->getUrl('header').'"', false)
+        ->assertSee('src="'.$fullMedia->getUrl().'"', false);
 });
 
 it('renders media images inside text bricks', function () {

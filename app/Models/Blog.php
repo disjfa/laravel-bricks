@@ -19,7 +19,6 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Carbon;
-use Spatie\Image\Enums\Fit;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
@@ -54,7 +53,9 @@ use Spatie\Tags\Tag;
 #[Fillable(['title', 'slug', 'excerpt', 'image_url', 'meta_title', 'meta_description', 'meta_image', 'noindex', 'status', 'published_at', 'published_until', 'seqnr'])]
 class Blog extends Model implements Brickable, HasMedia
 {
-    use HasBricks;
+    use HasBricks, InteractsWithMedia {
+        HasBricks::registerMediaConversions insteadof InteractsWithMedia;
+    }
 
     /** @use HasFactory<BlogFactory> */
     use HasFactory;
@@ -64,26 +65,10 @@ class Blog extends Model implements Brickable, HasMedia
     use HasSeo;
     use HasSlug;
     use HasTags;
-    use InteractsWithMedia;
 
     public function registerMediaCollections(): void
     {
         $this->addMediaCollection(self::MediaCollection);
-    }
-
-    /**
-     * The thumbnail goes over the queue: with the sync queue it is made during the upload, with a real
-     * queue (database, Horizon) a worker makes it. Until then the admin shows the original image.
-     */
-    public function registerMediaConversions(?Media $media = null): void
-    {
-        $this->addMediaConversion('thumb')
-            ->fit(Fit::Crop, 400, 300);
-
-        $this->addMediaConversion('header')
-            ->withResponsiveImages()
-            ->width(1440)
-            ->quality(80);
     }
 
     public function getSlugOptions(): SlugOptions

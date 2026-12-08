@@ -19,6 +19,17 @@
         <div wire:sort="sortBrick" class="space-y-2">
             @foreach ($bricks as $index => $brick)
                 @php($type = $registry->find($brick['type']))
+                @php($imageField = match ($brick['type']) {
+                    'hero' => 'image_url',
+                    'image' => 'url',
+                    default => null,
+                })
+                @php($fields = $type->fields())
+                @php($imageConversionField = collect($fields)->firstWhere('name', 'image_conversion'))
+                @php($imageValue = $imageField ? ($brick['data'][$imageField] ?? null) : null)
+                @php($selectedImage = collect($imageMedia)->first(fn (array $item) => is_numeric($imageValue)
+                    ? $item['id'] === (int) $imageValue
+                    : (is_string($imageValue) && ($item['url'] ?? null) === $imageValue)))
 
                 {{-- The key includes the position: the inputs bind to their position (like bricks.0.label), so a moved brick is rendered fresh with the right bindings. --}}
                 <div wire:key="brick-{{ $brick['key'] }}-{{ $index }}" wire:sort:item="{{ $brick['key'] }}" id="brick-{{ $brick['key'] }}" class="group/brick scroll-mt-4 scroll-mb-28">
@@ -53,16 +64,25 @@
                         </div>
 
                         <div wire:sort:ignore class="grid gap-4 sm:grid-cols-2">
-                            @forelse ($type->fields() as $field)
-                                <div @class(['sm:col-span-2' => ! $field->isHalfWidth()]) wire:key="field-{{ $brick['key'] }}-{{ $field->name }}">
-                                    @include($field->view(), [
-                                        'field' => $field,
-                                        'path' => "bricks.{$index}.data.{$field->name}",
-                                        'value' => $brick['data'][$field->name] ?? null,
-                                        'imageMedia' => $imageMedia,
-                                        'mediaUrl' => $mediaUrl,
-                                    ])
-                                </div>
+                            @forelse ($fields as $field)
+                                @if ($field->name !== 'image_conversion')
+                                    <div
+                                        @class(['sm:col-span-2' => ! $field->isHalfWidth()])
+                                        @if($field->name === $imageField) data-test="brick-image-field" @endif
+                                        wire:key="field-{{ $brick['key'] }}-{{ $field->name }}"
+                                    >
+                                        @include($field->view(), [
+                                            'field' => $field,
+                                            'path' => "bricks.{$index}.data.{$field->name}",
+                                            'value' => $brick['data'][$field->name] ?? null,
+                                            'imageMedia' => $imageMedia,
+                                            'mediaUrl' => $mediaUrl,
+                                            'imageConversionField' => $field->name === $imageField ? $imageConversionField : null,
+                                            'imageConversionPath' => "bricks.{$index}.data.image_conversion",
+                                            'imageConversionValue' => $brick['data']['image_conversion'] ?? $imageConversionField?->getDefault(),
+                                        ])
+                                    </div>
+                                @endif
                             @empty
                                 <flux:text size="sm" class="sm:col-span-2">{{ __('This brick has no settings.') }}</flux:text>
                             @endforelse

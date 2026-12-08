@@ -75,6 +75,20 @@ abstract class BaseBrick implements BrickType
             ->options(collect(TextAlign::cases())->mapWithKeys(fn (TextAlign $align) => [$align->value => $align->label()])->all());
     }
 
+    protected function imageConversionField(): Select
+    {
+        return Select::make('image_conversion')
+            ->label(__('Image size'))
+            ->required()
+            ->options([
+                'header' => __('Header'),
+                'square' => __('Square'),
+                'thumb' => __('Thumbnail'),
+                'full' => __('Full'),
+            ])
+            ->default('header');
+    }
+
     public function settingsDefaults(): array
     {
         return FieldSet::of($this->settings())->defaults();

@@ -31,6 +31,7 @@ class ImageBrick extends BaseBrick
     {
         return [
             Image::make('url')->label(__('Image'))->required()->mediaId(),
+            $this->imageConversionField(),
             Text::make('alt')->label(__('Alt text'))->half(),
             Text::make('caption')->label(__('Caption'))->half(),
         ];

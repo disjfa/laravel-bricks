@@ -6,7 +6,7 @@ use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
 class MediaResolver
 {
-    public static function url(mixed $value): ?string
+    public static function url(mixed $value, string $conversion = 'header'): ?string
     {
         if (blank($value)) {
             return null;
@@ -15,7 +15,23 @@ class MediaResolver
         if (is_numeric($value)) {
             $media = Media::query()->find((int) $value);
 
-            return $media?->getUrl();
+            if (! $media) {
+                return null;
+            }
+
+            if ($conversion === 'full') {
+                return $media->getUrl();
+            }
+
+            if (! in_array($conversion, $media->getMediaConversionNames(), true)) {
+                return $media->getUrl();
+            }
+
+            if (! $media->hasGeneratedConversion($conversion)) {
+                return $media->getUrl();
+            }
+
+            return $media->getUrl($conversion);
         }
 
         if (is_string($value)) {

@@ -1,5 +1,5 @@
 @php($isFullWidth = ($width ?? null) === App\Enums\BrickWidth::Full)
-@php($imageUrl = App\Support\MediaResolver::url($data['url'] ?? null))
+@php($imageUrl = App\Support\MediaResolver::url($data['url'] ?? null, $data['image_conversion'] ?? 'header'))
 
 @if (filled($imageUrl))
     <figure @class(['-mx-6' => $isFullWidth])>

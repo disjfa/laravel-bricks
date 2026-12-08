@@ -38,7 +38,7 @@ interface Brickable extends HasMedia, Revisionable
     /**
      * Images of the media panel, offered in the image pickers of the editor.
      *
-     * @return array<int, array{id: int, name: string, url: string, thumb: string}>
+     * @return array<int, array{id: int, name: string, url: string, thumb: string, conversions: array<string, string>}>
      */
     public function imageMediaForPicker(): array;
 }

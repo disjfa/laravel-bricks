@@ -1,4 +1,4 @@
-@php($imageUrl = App\Support\MediaResolver::url($data['image_url'] ?? null))
+@php($imageUrl = App\Support\MediaResolver::url($data['image_url'] ?? null, $data['image_conversion'] ?? 'header'))
 @php($hasImage = filled($imageUrl))
 @php($isFullWidth = ($width ?? null) === App\Enums\BrickWidth::Full)
 

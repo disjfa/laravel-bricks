@@ -42,15 +42,45 @@
         </div>
 
         <div class="mt-auto flex items-center gap-1">
-            <flux:button
-                size="sm"
-                icon="clipboard-document"
-                class="flex-1"
-                x-data
-                x-on:click="navigator.clipboard.writeText({{ Js::from($media->getUrl()) }}); $flux.toast({{ Js::from(__('URL copied.')) }})"
-            >
-                {{ __('Copy URL') }}
-            </flux:button>
+            <flux:button.group class="flex-1">
+                <flux:button
+                    size="sm"
+                    icon="clipboard-document"
+                    class="flex-1"
+                    x-data
+                    x-on:click="navigator.clipboard.writeText({{ Js::from($media->getUrl()) }}); $flux.toast({{ Js::from(__('URL copied.')) }})"
+                >
+                    {{ __('Copy URL') }}
+                </flux:button>
+
+                <flux:dropdown position="bottom" align="end">
+                    <flux:button size="sm" icon="chevron-down" :aria-label="__('More URLs')" />
+
+                    <flux:menu>
+                        <flux:menu.item
+                            icon="clipboard-document"
+                            x-data
+                            x-on:click="navigator.clipboard.writeText({{ Js::from($media->getUrl()) }}); $flux.toast({{ Js::from(__('URL copied.')) }})"
+                        >
+                            {{ __('Original') }}
+                        </flux:menu.item>
+
+                        @foreach ($media->getMediaConversionNames() as $conversion)
+                            @if ($media->hasGeneratedConversion($conversion))
+                                <flux:menu.item
+                                    wire:key="media-url-{{ $media->id }}-{{ $conversion }}"
+                                    data-test="media-url-conversion-{{ $media->id }}-{{ $conversion }}"
+                                    icon="clipboard-document"
+                                    x-data
+                                    x-on:click="navigator.clipboard.writeText({{ Js::from($media->getUrl($conversion)) }}); $flux.toast({{ Js::from(__('URL copied.')) }})"
+                                >
+                                    {{ $conversion }}
+                                </flux:menu.item>
+                            @endif
+                        @endforeach
+                    </flux:menu>
+                </flux:dropdown>
+            </flux:button.group>
 
             @if ($workflows !== null && in_array($media->mime_type, App\Actions\Media\ApplyMediaSteps::SupportedMimeTypes, true))
                 <flux:dropdown position="bottom" align="end">
