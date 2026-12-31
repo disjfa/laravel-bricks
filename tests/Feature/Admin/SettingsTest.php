@@ -32,6 +32,12 @@ describe('as admin', function () {
         $this->actingAs(User::factory()->admin()->create());
     });
 
+    it('renders the settings page after app icons moved to media conversions', function () {
+        $this->get(route('admin.settings'))
+            ->assertOk()
+            ->assertSee('data-test="app-icon-input"', false);
+    });
+
     it('starts with the default colors and every feature turned on', function () {
         Livewire::test('pages::admin.settings')
             ->assertSet('theme.light.accent', ThemeColor::Accent->default(ColorScheme::Light))

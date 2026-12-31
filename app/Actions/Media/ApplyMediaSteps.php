@@ -192,7 +192,7 @@ class ApplyMediaSteps
     }
 
     /**
-     * The image driver of the media library, see GenerateAppIcons::load() for why not Image::load().
+     * Load files with the configured media-library image driver.
      */
     protected function load(string $path): Image
     {
